@@ -23,7 +23,7 @@ unencrypted (`mqtt://`) and TLS encrypted (`mqtts://`) connections are supported
 
 ## Configuration Endpoint
 
-| Endpoint              | `api/v1/mqtt/settings` |
+| Endpoint              | `/api/v1/mqtt/settings` |
 | --------------------- | ---------------------- |
 | Method                | GET, POST, PUT         |
 | Response content type | application/json       |
@@ -40,13 +40,13 @@ unencrypted (`mqtt://`) and TLS encrypted (`mqtts://`) connections are supported
 | `.skip_cn_check`     | boolean | false        |                                               | Skips certificate Common Name validation. |
 | `.publish.topic`     | string  | empty string | 0..127                                        | Target topic for published messages. Leading and trailing whitespace is stripped on save; embedded control characters (e.g. tab) must be avoided as they produce invalid MQTT topics. |
 | `.publish.template`  | string  | empty string | 0..1023                                       | Payload template (text; often JSON). Sent verbatim; may contain any characters including whitespace and tabs. |
-| `.broker.certificate`| string  | null         |                                               | Broker CA/server certificate in PEM (optional). |
-| `.client.certificate`| string  | null         |                                               | Client certificate in PEM (for mutual TLS; requires `.client.key`). |
+| `.broker.certificate`| string  | null         |                                               | PEM trust certificates for verifying the broker. If omitted from a new configuration, the device uses its built-in CA bundle. |
+| `.client.certificate`| string  | null         |                                               | Client certificate in PEM for mutual TLS. Put the client certificate first, followed by any intermediate certificates. |
 | `.client.key`        | string  | null         |                                               | Client private key (PEM). Not returned on GET; `key_len` reports length. |
 | `.client.key_password` | string | null        | 0..255                                        | Password for encrypted private key; not returned on GET (`key_password_len`). |
 
 !!! note "Payload Size Limit"
-    POST/PUT JSON maximum size: 8 kB.
+    The complete POST or PUT request body can be up to 8,191 bytes.
 
 ## Example Response (GET)
 
@@ -69,9 +69,14 @@ unencrypted (`mqtt://`) and TLS encrypted (`mqtts://`) connections are supported
 
 - POST full object to replace entire configuration.
 - PUT partial object to update specific fields (existing secret values retained).
-- Set any certificate/key/password field to `null` to delete it.
+- Set `broker.certificate` to `null` to restore the built-in CA bundle.
+  To remove mutual TLS credentials, set `client.certificate`, `client.key`, and
+  `client.key_password` to `null` in the same PUT.
 - Reporting period (default 30 s) stretches if meter reports less frequently;
   adjustable in **MQTT > Publish Interval (seconds)**.
+
+For PEM formatting, certificate rotation, and upload examples, see
+[Provision Payload](../40-secure-mqtt/provision-payload.md).
 
 ## Template & Variables
 
@@ -83,6 +88,18 @@ See [MQTT Template](template.md) for the full variable list, examples, and guida
     - Shortly after power‑on some values may be `null` or empty until available.
 
 ## Troubleshooting
+
+### The certificate settings request fails
+
+POST and PUT can return `400 Bad Request` with an empty body. Check the JSON and
+field types, the PEM encoding, and whether the client certificate and its private
+key match. A missing client certificate or key, a missing or incorrect key
+passphrase, and an unsupported certificate or key format can also cause this response.
+A body over 8,191 bytes can produce `500 Internal Server Error`.
+
+Run the [host checks](../40-secure-mqtt/provision-payload.md#check-the-certificates-on-the-host)
+before uploading. A successful settings response confirms the save. Check the
+broker log for the separate TLS and MQTT connection result.
 
 ### `malformed packet` disconnect around the publish interval
 

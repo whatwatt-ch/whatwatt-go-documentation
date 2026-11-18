@@ -32,10 +32,13 @@ Test the secure MQTT setup using the command line client tools.
 
 ## Subscribe with TLS Client Certificate
 
-Use `mosquitto_sub` to test the TLS connection with client certificate authentication:
+Use `mosquitto_sub` to test TLS and MQTT authentication. The command below uses
+the IP-only lab broker. Set `-h` and `-p` to the broker host and port that
+the device will use. Omit
+`--insecure` when the broker certificate matches the configured host.
 
 ```bash
-mosquitto_sub -h 127.0.0.1 -p 8883 -v \
+mosquitto_sub -h 127.0.0.1 -p 8883 -d -v \
   --cafile ca.crt \
   --cert whatwatt.crt \
   --key whatwatt.key \
@@ -49,6 +52,7 @@ mosquitto_sub -h 127.0.0.1 -p 8883 -v \
 |---------------------|--------------------------------------------------|
 | `-h 127.0.0.1`     | Connect to localhost                            |
 | `-p 8883`           | Use TLS port                                    |
+| `-d`                | Show MQTT protocol messages                       |
 | `-v`                | Verbose output (show topics)                   |
 | `--cafile ca.crt`   | CA certificate to validate server              |
 | `--cert whatwatt.crt` | Client certificate for authentication       |
@@ -58,7 +62,9 @@ mosquitto_sub -h 127.0.0.1 -p 8883 -v \
 
 ## Example Output
 
-If successful, you should see:
+An accepted `CONNACK (0)` confirms that the broker accepted the MQTT connection.
+Check `SUBACK` separately for subscription permission. The output will look
+similar to this, with the test client's ID:
 
 ```txt
 Client whatwatt-001 sending CONNECT
@@ -98,7 +104,7 @@ Error: A TLS error occurred.
 
 - Verify certificate paths are correct
 - Check certificate validity: `openssl x509 -in whatwatt.crt -text -noout`
-- Ensure certificates are signed by the same CA
+- Check that `--cafile` contains the CA trusted for the broker certificate and that the broker sends its intermediates
 
 ### Authentication Failed
 
@@ -108,7 +114,7 @@ Connection Refused: not authorised.
 
 **Solutions**:
 
-- Verify client certificate is signed by the CA specified in `cafile`
+- Verify the client certificate chain against the CA configured on the broker to authenticate clients
 - Check Mosquitto logs: `journalctl -u mosquitto -f`
 - Ensure `require_certificate true` is set in Mosquitto config
 
