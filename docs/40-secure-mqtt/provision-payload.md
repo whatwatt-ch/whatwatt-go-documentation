@@ -20,7 +20,7 @@ and [Generate ECDSA-P256 Certificate Chain](tls-ca-ecc.md) for the lab certifica
 
 | JSON field | Content |
 | ---------- | ------- |
-| `broker.certificate` | PEM certificate of the CA trusted to verify the broker. Supply it for a private CA. For a self-signed broker certificate, supply that certificate as the trust anchor. The device uses its built-in CA bundle when no custom certificate is configured. |
+| `broker.certificate` | One or more complete PEM CA certificates concatenated in one string, trusted to verify the broker. Supply the list for private CAs. For a self-signed broker certificate, supply that certificate as the trust anchor. A custom list replaces the built-in CA bundle; the device uses the built-in bundle when no custom certificate is configured. |
 | `client.certificate` | The device's PEM X.509 certificate for mutual TLS. Append any required intermediate certificates after the device certificate, in issuer order. Keep the root CA in the broker's trust store. |
 | `client.key` | The matching PEM private key. For example, an unencrypted P-256 key can use `BEGIN EC PRIVATE KEY` or `BEGIN PRIVATE KEY`. |
 | `client.key_password` | Passphrase for an encrypted private key. Supply it with the key. Leave it unset for an unencrypted key. |
@@ -38,6 +38,79 @@ and `.cer` can refer to either PEM or DER.
 Enter each PEM as a JSON string. A JSON serializer turns line breaks into
 `\n` escapes in the request. A double-escaped `\\n` becomes literal text
 after JSON decoding and can prevent the device from reading the PEM.
+
+## Request size limits
+
+The limits below apply to the complete encoded JSON body of a POST or PUT request.
+
+| Firmware | Maximum request body |
+| -------- | -------------------- |
+| 2.8.6 | 8,191 bytes |
+| 2.11.2 | 32,767 bytes |
+
+In both versions, the combined `broker.certificate` value can contain up to
+3,999 ASCII bytes of decoded PEM text, including line breaks. JSON escaping adds
+bytes to the request body. Saving also requires sufficient free storage on the device.
+The examples below keep the complete request within 8,191 bytes for compatibility
+with both versions.
+
+## Multiple broker CAs and CA rotation
+
+`broker.certificate` accepts several CA certificates in a single string. Put each
+complete PEM block after the previous one, with a line break between blocks.
+The device can verify a broker using a CA after the first block in the list.
+Each CA is an alternative trust anchor, subject to the usual certificate checks.
+
+Updating this field replaces its previous contents. Include every CA that should
+remain trusted in the new value. Setting it to `null` restores the built-in CA bundle.
+
+To replace the broker CA without switching all devices at the same time:
+
+1. Upload a list containing both the old and new CA to every device that must
+   connect to the broker. Confirm the saved list with GET and check that the
+   devices still connect using the existing broker certificate.
+2. Once those devices trust both CAs, switch the broker to a certificate issued
+   by the new CA. Check the device connections and MQTT traffic in the broker log.
+3. After confirming the migration, update the devices with a list containing
+   only the new CA to remove trust in the old one.
+
+For a CA-only update, run this Python example next to `old-ca.crt` and `new-ca.crt`.
+It creates a partial update without changing the client credentials.
+
+```python
+import json
+from pathlib import Path
+
+ca_pem = "".join(
+    Path(name).read_text(encoding="ascii").rstrip() + "\n"
+    for name in ("old-ca.crt", "new-ca.crt")
+)
+if len(ca_pem.encode("ascii")) > 3999:
+    raise SystemExit("Combined CA PEM exceeds 3,999 bytes.")
+body = json.dumps({"broker": {"certificate": ca_pem}}, separators=(",", ":")).encode("utf-8")
+if len(body) > 8191:
+    raise SystemExit("Request exceeds the 8,191-byte compatibility limit.")
+Path("mqtt-ca-update.json").write_bytes(body)
+```
+
+Send `mqtt-ca-update.json` with PUT as described under [Upload configuration](#upload-configuration).
+After migration, generate the update with `("new-ca.crt",)` as the file list to remove the old CA.
+
+During the overlap, either CA can authorize a broker certificate. Apply the
+intended name restrictions to each CA: adding a constrained CA does not restrict
+the certificates that another, unrestricted CA can authorize.
+
+## Name Constraints support
+
+Firmware **2.8.6** and **2.11.2** accept and enforce DNS Name Constraints
+(`dNSName`) in CA certificates, including critical extensions. During broker
+verification, the device enforces the permitted and excluded DNS subtrees.
+These DNS restrictions also apply when the extension is non-critical.
+
+These versions reject Name Constraints that use other name forms. Older firmware
+without DNS Name Constraints support can reject a CA with a critical extension
+when the settings are uploaded. Acceptance of a non-critical extension alone
+does not confirm that an older version enforces its restrictions.
 
 ## Check the certificates on the host
 
@@ -77,8 +150,8 @@ This check covers the chain, validity dates, and TLS client purpose.
 If OpenSSL succeeds but the device rejects the upload, inspect each certificate
 in the uploaded PEM files with `openssl x509 -in certificate.pem -noout -text`.
 Run the command on one certificate at a time. A critical X.509 extension that
-the device cannot process, such as Name Constraints in a CA certificate, can
-cause a rejection even when OpenSSL accepts the chain.
+the device cannot process can cause a rejection even when OpenSSL accepts the
+chain. For version-specific DNS restrictions, see [Name Constraints support](#name-constraints-support).
 
 ### Test TLS and MQTT with the broker
 
@@ -146,9 +219,11 @@ settings["broker"]["certificate"] = Path("ca.crt").read_text(encoding="ascii")
 settings["client"]["certificate"] = Path("whatwatt.crt").read_text(encoding="ascii")
 settings["client"]["key"] = Path("whatwatt.key").read_text(encoding="ascii")
 
+if len(settings["broker"]["certificate"].encode("ascii")) > 3999:
+    raise SystemExit("Combined CA PEM exceeds 3,999 bytes.")
 body = json.dumps(settings, separators=(",", ":")).encode("utf-8")
 if len(body) > 8191:
-    raise SystemExit(f"Request body is {len(body)} bytes. The limit is 8191.")
+    raise SystemExit(f"Request body is {len(body)} bytes. The compatibility limit is 8191.")
 Path("mqtt.json").write_bytes(body)
 print(f"mqtt.json: {len(body)} bytes")
 ```
@@ -204,6 +279,6 @@ result of the device's connection attempt.
 
 | Result | What to check |
 | ------ | ------------- |
-| `400 Bad Request` with an empty body | Check that the body is a JSON object with the correct field types and complete PEM strings. Look for double-escaped line breaks, corrupt PEM, unsupported encodings or critical certificate extensions, a missing or incorrect key passphrase, or a missing or mismatched certificate/key pair. If these checks pass, read back the settings and check the device log if available. |
-| `500 Internal Server Error` | Check the byte count of the complete HTTP request body. A body over 8,191 bytes can return this status. Use compact JSON and keep the certificates needed for verification. A failure to read the request body can also return this status. |
+| `400 Bad Request` with an empty body | Check that the body is a JSON object with the correct field types and complete PEM strings. Look for double-escaped line breaks, corrupt PEM, unsupported encodings or critical certificate extensions, a missing or incorrect key passphrase, or a missing or mismatched certificate/key pair. The combined CA PEM must fit within 3,999 ASCII bytes, and saving requires sufficient free storage. If these checks pass, read back the settings and check the device log if available. |
+| `500 Internal Server Error` | Check the [request size limits](#request-size-limits): 8,191 bytes on firmware 2.8.6 and 32,767 bytes on firmware 2.11.2. Use compact JSON and keep the certificates needed for verification. A failure to read the request body can also return this status. |
 | `200 OK` but the device fails to connect | Check `enable`, the device license, DNS and port reachability, the broker hostname and trust chain, certificate dates and the device clock, and client authentication. Read the broker log for the TLS handshake or MQTT CONNECT result. If the device connects but cannot publish, check the topic permissions. |

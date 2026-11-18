@@ -105,6 +105,11 @@ Benefits:
 
 ### Certificate Rotation
 
+For broker CA replacement, follow the
+[CA rotation procedure](provision-payload.md#multiple-broker-cas-and-ca-rotation).
+Distribute the old and new CA certificates together before changing the broker
+certificate, then remove the old CA after the migration.
+
 Implement automated certificate rotation:
 
 ```bash
