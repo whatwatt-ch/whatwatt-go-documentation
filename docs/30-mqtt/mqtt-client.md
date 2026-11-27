@@ -41,15 +41,13 @@ unencrypted (`mqtt://`) and TLS encrypted (`mqtts://`) connections are supported
 | `.publish.topic`     | string  | empty string | 0..127                                        | Target topic for published messages. Leading and trailing whitespace is stripped on save; embedded control characters (e.g. tab) must be avoided as they produce invalid MQTT topics. |
 | `.publish.template`  | string  | empty string | 0..1023                                       | Payload template (text; often JSON). Sent verbatim; may contain any characters including whitespace and tabs. |
 | `.broker.certificate`| string  | null         | Up to 3,999 ASCII bytes, including line breaks | One or more complete PEM CA certificates concatenated in one string for verifying the broker. A custom list replaces the built-in CA bundle. If omitted from a new configuration, the device uses the built-in bundle. |
-| `.client.certificate`| string  | null         |                                               | Client certificate in PEM for mutual TLS. Put the client certificate first, followed by any intermediate certificates. |
-| `.client.key`        | string  | null         |                                               | Client private key (PEM). Not returned on GET; `key_len` reports length. |
+| `.client.certificate`| string  | null         | Up to 3,999 ASCII bytes, including line breaks | Client certificate in PEM for mutual TLS. Put the client certificate first, followed by any intermediate certificates. |
+| `.client.key`        | string  | null         | Up to 3,999 ASCII bytes, including line breaks | Client private key (PEM). Not returned on GET; `key_len` reports length. |
 | `.client.key_password` | string | null        | 0..255                                        | Password for encrypted private key; not returned on GET (`key_password_len`). |
 
-!!! note "Payload Size Limit"
-    The complete POST or PUT request body can be up to 8,191 bytes on firmware 2.8.6
-    and 32,767 bytes on firmware 2.11.2. The combined `broker.certificate` PEM text
-    can be up to 3,999 ASCII bytes in both versions. See
-    [Request size limits](../40-secure-mqtt/provision-payload.md#request-size-limits).
+!!! note "Uploading a full configuration"
+    Firmware 2.11.2 has room for all MQTT settings at their maximum supported lengths in one request.
+    On firmware 2.8.6, the [complete request body is limited to 8,191 bytes](../40-secure-mqtt/provision-payload.md#request-size-limits).
 
 ## Example Response (GET)
 
@@ -100,8 +98,8 @@ POST and PUT can return `400 Bad Request` with an empty body. Check the JSON and
 field types, the PEM encoding, and whether the client certificate and its private
 key match. A missing client certificate or key, a missing or incorrect key
 passphrase, and an unsupported certificate or key format can also cause this response.
-A body over the [firmware-specific limit](../40-secure-mqtt/provision-payload.md#request-size-limits)
-can produce `500 Internal Server Error`. An oversized CA list or insufficient free storage
+On firmware 2.8.6, exceeding the [request size limit](../40-secure-mqtt/provision-payload.md#request-size-limits)
+can produce `500 Internal Server Error`. An oversized PEM field or insufficient free storage
 can also prevent the settings from being saved.
 
 Run the [host checks](../40-secure-mqtt/provision-payload.md#check-the-certificates-on-the-host)

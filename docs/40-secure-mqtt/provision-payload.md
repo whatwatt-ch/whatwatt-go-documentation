@@ -41,18 +41,15 @@ after JSON decoding and can prevent the device from reading the PEM.
 
 ## Request size limits
 
-The limits below apply to the complete encoded JSON body of a POST or PUT request.
+The device can store up to 3,999 ASCII bytes of PEM text in each of
+`broker.certificate`, `client.certificate`, and `client.key`, including line breaks.
+When a field contains several certificates, they share that field's allowance.
 
-| Firmware | Maximum request body |
-| -------- | -------------------- |
-| 2.8.6 | 8,191 bytes |
-| 2.11.2 | 32,767 bytes |
-
-In both versions, the combined `broker.certificate` value can contain up to
-3,999 ASCII bytes of decoded PEM text, including line breaks. JSON escaping adds
-bytes to the request body. Saving also requires sufficient free storage on the device.
-The examples below keep the complete request within 8,191 bytes for compatibility
-with both versions.
+On firmware **2.8.6**, the entire JSON body of a POST or PUT request must fit within
+8,191 bytes, including JSON escaping. If a full configuration is too large, send the
+broker CA in a separate PUT and keep the client certificate and key together.
+On firmware **2.11.2**, one compact JSON request can carry all MQTT settings at their
+maximum supported lengths.
 
 ## Multiple broker CAs and CA rotation
 
@@ -88,8 +85,6 @@ ca_pem = "".join(
 if len(ca_pem.encode("ascii")) > 3999:
     raise SystemExit("Combined CA PEM exceeds 3,999 bytes.")
 body = json.dumps({"broker": {"certificate": ca_pem}}, separators=(",", ":")).encode("utf-8")
-if len(body) > 8191:
-    raise SystemExit("Request exceeds the 8,191-byte compatibility limit.")
 Path("mqtt-ca-update.json").write_bytes(body)
 ```
 
@@ -208,7 +203,7 @@ in the URL and set `skip_cn_check` to `false`.
 
 Save this as `prepare_mqtt.py` and run `python prepare_mqtt.py` next to the
 template and PEM files. It replaces the example strings, preserves PEM line
-breaks in the decoded JSON, and checks the exact request size.
+breaks in the decoded JSON, and prints the request size for use with firmware 2.8.6.
 
 ```python
 import json
@@ -219,11 +214,10 @@ settings["broker"]["certificate"] = Path("ca.crt").read_text(encoding="ascii")
 settings["client"]["certificate"] = Path("whatwatt.crt").read_text(encoding="ascii")
 settings["client"]["key"] = Path("whatwatt.key").read_text(encoding="ascii")
 
-if len(settings["broker"]["certificate"].encode("ascii")) > 3999:
-    raise SystemExit("Combined CA PEM exceeds 3,999 bytes.")
+for section, field in (("broker", "certificate"), ("client", "certificate"), ("client", "key")):
+    if len(settings[section][field].encode("ascii")) > 3999:
+        raise SystemExit(f"{section}.{field} exceeds 3,999 bytes.")
 body = json.dumps(settings, separators=(",", ":")).encode("utf-8")
-if len(body) > 8191:
-    raise SystemExit(f"Request body is {len(body)} bytes. The compatibility limit is 8191.")
 Path("mqtt.json").write_bytes(body)
 print(f"mqtt.json: {len(body)} bytes")
 ```
@@ -279,6 +273,6 @@ result of the device's connection attempt.
 
 | Result | What to check |
 | ------ | ------------- |
-| `400 Bad Request` with an empty body | Check that the body is a JSON object with the correct field types and complete PEM strings. Look for double-escaped line breaks, corrupt PEM, unsupported encodings or critical certificate extensions, a missing or incorrect key passphrase, or a missing or mismatched certificate/key pair. The combined CA PEM must fit within 3,999 ASCII bytes, and saving requires sufficient free storage. If these checks pass, read back the settings and check the device log if available. |
-| `500 Internal Server Error` | Check the [request size limits](#request-size-limits): 8,191 bytes on firmware 2.8.6 and 32,767 bytes on firmware 2.11.2. Use compact JSON and keep the certificates needed for verification. A failure to read the request body can also return this status. |
+| `400 Bad Request` with an empty body | Check that the body is a JSON object with the correct field types and complete PEM strings. Look for double-escaped line breaks, corrupt PEM, unsupported encodings or critical certificate extensions, a missing or incorrect key passphrase, or a missing or mismatched certificate/key pair. Check that each PEM field fits its storage limit and that the device has enough free storage. If these checks pass, read back the settings and check the device log if available. |
+| `500 Internal Server Error` | On firmware 2.8.6, check the [request size limit](#request-size-limits). A failure to read the request body can also return this status. |
 | `200 OK` but the device fails to connect | Check `enable`, the device license, DNS and port reachability, the broker hostname and trust chain, certificate dates and the device clock, and client authentication. Read the broker log for the TLS handshake or MQTT CONNECT result. If the device connects but cannot publish, check the topic permissions. |
