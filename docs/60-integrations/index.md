@@ -28,6 +28,7 @@ whatwatt Go devices can be integrated with various home automation and energy ma
 
 ### Energy Management
 
+- **[evcc](evcc.md)** - Grid metering for solar surplus charging
 - **Solar Inverters** - Direct energy data sharing
 - **Battery Systems** - State of charge monitoring
 - **Smart Grid** - Demand response integration

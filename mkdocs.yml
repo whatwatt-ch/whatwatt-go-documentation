@@ -193,6 +193,7 @@ nav:
       - Status: 50-settings/actions/status.md
   - Integrations:
     - Overview: 60-integrations/index.md
+    - evcc: 60-integrations/evcc.md
     - Loxone: 60-integrations/loxone.md
   - Appendix:
     - HTTP basics: 90-appendix/http-basics.md
