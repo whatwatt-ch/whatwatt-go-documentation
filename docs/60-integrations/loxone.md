@@ -103,10 +103,10 @@ Expected response format:
     "instantaneous_power": {
       "active": {
         "positive": {
-          "total": 2456,
-          "l1": 823,
-          "l2": 891,
-          "l3": 742
+          "total": 2.456,
+          "l1": 0.823,
+          "l2": 0.891,
+          "l3": 0.742
         },
         "negative": {
           "total": 0,
@@ -129,10 +129,10 @@ Expected response format:
     "energy": {
       "active": {
         "positive": {
-          "total": 1234567.8
+          "total": 1234.5678
         },
         "negative": {
-          "total": 98765.4
+          "total": 98.7654
         }
       }
     }
@@ -177,12 +177,13 @@ Add multiple Virtual HTTP Input Commands to extract data:
 
 | Command Name | JSON Path | Description |
 |--------------|-----------|-------------|
-| `Power_Total` | `report.instantaneous_power.active.positive.total` | Total active power consumption (W) |
-| `Power_L1` | `report.instantaneous_power.active.positive.l1` | Phase L1 active power (W) |
-| `Power_L2` | `report.instantaneous_power.active.positive.l2` | Phase L2 active power (W) |
-| `Power_L3` | `report.instantaneous_power.active.positive.l3` | Phase L3 active power (W) |
-| `Energy_Import` | `report.energy.active.positive.total` | Total imported energy (Wh) |
-| `Energy_Export` | `report.energy.active.negative.total` | Total exported energy (Wh) |
+| `Power_Total` | `report.instantaneous_power.active.positive.total` | Grid import power (kW) |
+| `Power_Export` | `report.instantaneous_power.active.negative.total` | Grid export power (kW) |
+| `Power_L1` | `report.instantaneous_power.active.positive.l1` | Phase L1 grid import power (kW) |
+| `Power_L2` | `report.instantaneous_power.active.positive.l2` | Phase L2 grid import power (kW) |
+| `Power_L3` | `report.instantaneous_power.active.positive.l3` | Phase L3 grid import power (kW) |
+| `Energy_Import` | `report.energy.active.positive.total` | Cumulative grid import (kWh) |
+| `Energy_Export` | `report.energy.active.negative.total` | Cumulative grid export (kWh) |
 | `Voltage_L1` | `report.voltage.l1` | Phase L1 voltage (V) |
 | `Voltage_L2` | `report.voltage.l2` | Phase L2 voltage (V) |
 | `Voltage_L3` | `report.voltage.l3` | Phase L3 voltage (V) |
@@ -196,19 +197,34 @@ Add multiple Virtual HTTP Input Commands to extract data:
 
 ### 3.1 Add Energy Monitor Block
 
-1. **Navigate to Building Structure**
-2. **Add Energy Monitor Block**
-3. **Configure inputs**:
-   - Connect `Power_Total` to power input
-   - Connect `Energy_Import` to meter input
+For the legacy Energy Monitor block, select **Object Inputs** as the data source and set `Abs = 1`
+so the block reads the cumulative energy counters as absolute values.
+
+| Energy Monitor input | Connect | Unit |
+| --- | --- | --- |
+| `Gpwr` (grid power) | `Power_Total − Power_Export` | kW |
+| `Gi` (grid import) | `Energy_Import` | kWh |
+| `Ge` (grid export) | `Energy_Export` | kWh |
+
+Update `Gpwr` only when both power readings are valid numbers from the same report and `meter.status` is `OK`.
+Positive means grid import, negative means grid export, and zero means the flows balance.
+If either reading is missing or `null`, mark grid power unavailable and skip that update.
+Use a separate inverter or load measurement for automations that need PV production or household consumption.
+[Loxone Energy Monitor inputs and parameters](https://www.loxone.com/enus/kb/energy-monitor/)
+
+The three inputs above use the API units directly. If you use a Meter Bidirectional block configured for W and Wh,
+multiply net grid power by 1000 for `Pf` (W). Apply the same ×1000 conversion to
+`Energy_Import` for `Mrc` (Wh) and `Energy_Export` for `Mrd` (Wh).
+Set its power/flow direction to match positive grid import.
+[Loxone Meter Bidirectional units and direction](https://www.loxone.com/enen/kb/meter-bidirectional/)
 
 ### 3.2 Create Analog Memory for Values
 
 Add Analog Memory blocks for each measurement:
 
 ```txt
-Power_Total → Analog Memory → "Current_Power"
-Energy_Import → Analog Memory → "Total_Energy"
+Power_Total → Analog Memory → "Grid_Import_kW"
+Energy_Import → Analog Memory → "Grid_Import_kWh"
 Voltage_L1 → Analog Memory → "Voltage_L1"
 ```
 
@@ -216,7 +232,7 @@ Voltage_L1 → Analog Memory → "Voltage_L1"
 
 Create monitoring logic for:
 
-- **High consumption alerts**
+- **High grid import alerts**
 - **Power quality monitoring**
 - **Energy cost calculation**
 - **Load balancing triggers**
@@ -229,17 +245,17 @@ Create a room in Loxone Config for energy monitoring:
 
 1. **Add Room**: "Energy Monitoring"
 2. **Add Controls**:
-   - **State Display**: Current power consumption
+   - **State Display**: Current grid import
    - **Analog Display**: Real-time power values
    - **Info Box**: Daily/monthly energy totals
-   - **Chart**: Power consumption history
+   - **Chart**: Grid import power history
 
 ### 4.2 Alerts and Notifications
 
 Configure push notifications:
 
 ```txt
-Power_Total > 5000W → Push Message: "High power consumption detected"
+Power_Total > 5 kW → Push Message: "Grid import exceeds 5 kW"
 Voltage_L1 < 220V → Push Message: "Low voltage on L1"
 ```
 
@@ -247,10 +263,10 @@ Voltage_L1 < 220V → Push Message: "Low voltage on L1"
 
 ### 5.1 Load Shedding
 
-Create automatic load shedding based on consumption:
+Create automatic load shedding based on grid import and a separate solar power reading:
 
 ```txt
-IF Power_Total > 4000W AND Solar_Available < 1000W
+IF Power_Total > 4 kW AND Solar_Available < 1 kW
 THEN
   Switch OFF non-essential loads
   Send notification
@@ -261,7 +277,7 @@ THEN
 Optimize energy usage with solar production:
 
 ```txt
-IF Solar_Production > Power_Consumption + 500W
+IF Solar_Production > Power_Consumption + 0.5 kW
 THEN
   Start heat pump
   Start EV charging
@@ -305,7 +321,7 @@ IF HTTP_Status ≠ 200
 THEN
   Set error flag
   Send notification
-  Use last known values
+  Mark readings stale and suspend grid-power triggers
 ```
 
 ## Performance Optimization
@@ -327,7 +343,7 @@ THEN
 ### Scenario 1: Smart EV Charging
 
 ```txt
-IF Solar_Production > House_Consumption + 2000W
+IF Solar_Production > House_Consumption + 2 kW
 AND EV_Connected = TRUE
 THEN
   Start EV charging at available solar power
@@ -336,7 +352,7 @@ THEN
 ### Scenario 2: Heat Pump Optimization
 
 ```txt
-IF Time = 06:00 AND Forecast_Solar > 3000W
+IF Time = 06:00 AND Forecast_Solar > 3 kW
 THEN
   Pre-heat house using night tariff
   Prepare for solar heating
@@ -348,7 +364,7 @@ THEN
 IF Grid_Power > 0 AND Battery_SOC < 20%
 THEN
   Charge battery from grid (night tariff)
-ELSE IF Solar_Excess > 1000W
+ELSE IF Solar_Excess > 1 kW
 THEN
   Charge battery from solar
 ```

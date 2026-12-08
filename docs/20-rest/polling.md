@@ -250,14 +250,14 @@ The API returns an object containing three main sub-objects: **report**, **meter
 | `.report.date_time`                                 | ISO8601 |                                                              | Time when report was generated in local time. The default time zone is European time zone. CET-1CEST,M3.5.0,M10.5.0/3 |
 | `.report.date_time_local`                           | ISO8601 |                                                              | Report timestamp in local time zone with timezone offset    |
 | `.report.date_time_utc`                             | ISO8601 |                                                              | Report timestamp in UTC time zone                           |
-| `.report.instantaneous_power.active.positive.total`   | double  | kW                                                           | Positive active instantaneous power (A+)                     |
-| `.report.instantaneous_power.active.positive.l1`      | double  | kW                                                           | Positive active instantaneous power (A+) in phase L1         |
-| `.report.instantaneous_power.active.positive.l2`      | double  | kW                                                           | Positive active instantaneous power (A+) in phase L2         |
-| `.report.instantaneous_power.active.positive.l3`      | double  | kW                                                           | Positive active instantaneous power (A+) in phase L3         |
-| `.report.instantaneous_power.active.negative.total`   | double  | kW                                                           | Negative active instantaneous power (A-)                     |
-| `.report.instantaneous_power.active.negative.l1`      | double  | kW                                                           | Negative active instantaneous power (A-)in phase L1          |
-| `.report.instantaneous_power.active.negative.l2`      | double  | kW                                                           | Negative active instantaneous power (A-)in phase L2          |
-| `.report.instantaneous_power.active.negative.l3`      | double  | kW                                                           | Negative active instantaneous power (A-)in phase L3          |
+| `.report.instantaneous_power.active.positive.total`   | double  | kW                                                           | Grid import power (A+)                                       |
+| `.report.instantaneous_power.active.positive.l1`      | double  | kW                                                           | Grid import power (A+) in phase L1                           |
+| `.report.instantaneous_power.active.positive.l2`      | double  | kW                                                           | Grid import power (A+) in phase L2                           |
+| `.report.instantaneous_power.active.positive.l3`      | double  | kW                                                           | Grid import power (A+) in phase L3                           |
+| `.report.instantaneous_power.active.negative.total`   | double  | kW                                                           | Grid export power (A-)                                       |
+| `.report.instantaneous_power.active.negative.l1`      | double  | kW                                                           | Grid export power (A-) in phase L1                           |
+| `.report.instantaneous_power.active.negative.l2`      | double  | kW                                                           | Grid export power (A-) in phase L2                           |
+| `.report.instantaneous_power.active.negative.l3`      | double  | kW                                                           | Grid export power (A-) in phase L3                           |
 | `.report.instantaneous_power.reactive.positive.total` | double  | kvar                                                         | Positive reactive instantaneous power(Q+)                    |
 | `.report.instantaneous_power.reactive.positive.l1`    | double  | kvar                                                         | Positive reactive instantaneous power(Q+) in phase L1        |
 | `.report.instantaneous_power.reactive.positive.l2`    | double  | kvar                                                         | Positive reactive instantaneous power(Q+) in phase L2        |
@@ -273,12 +273,12 @@ The API returns an object containing three main sub-objects: **report**, **meter
 | `.report.current.l1`                                  | double  | A                                                            | Instantaneous current (I) in phase L1                        |
 | `.report.current.l2`                                  | double  | A                                                            | Instantaneous current (I) in phase L2                        |
 | `.report.current.l3`                                  | double  | A                                                            | Instantaneous current (I) in phase L3                        |
-| `.report.energy.active.positive.total`                | double  | kWh                                                          | Positive active energy (A+) total                            |
-| `.report.energy.active.positive.t1`                   | double  | kWh                                                          | Positive active energy (A+) in tariff T1                     |
-| `.report.energy.active.positive.t2`                   | double  | kWh                                                          | Positive active energy (A+) in tariff T2                     |
-| `.report.energy.active.negative.total`                | double  | kWh                                                          | Negative active energy (A-) total                            |
-| `.report.energy.active.negative.t1`                   | double  | kWh                                                          | Negative active energy (A-) in tariff T1                     |
-| `.report.energy.active.negative.t2`                   | double  | kWh                                                          | Negative active energy (A-) in tariff T2                     |
+| `.report.energy.active.positive.total`                | double  | kWh                                                          | Grid import energy (A+) total                                |
+| `.report.energy.active.positive.t1`                   | double  | kWh                                                          | Grid import energy (A+) in tariff T1                         |
+| `.report.energy.active.positive.t2`                   | double  | kWh                                                          | Grid import energy (A+) in tariff T2                         |
+| `.report.energy.active.negative.total`                | double  | kWh                                                          | Grid export energy (A-) total                                |
+| `.report.energy.active.negative.t1`                   | double  | kWh                                                          | Grid export energy (A-) in tariff T1                         |
+| `.report.energy.active.negative.t2`                   | double  | kWh                                                          | Grid export energy (A-) in tariff T2                         |
 | `.report.energy.reactive.positive.total`              | double  | kvarh                                                        | Positive reactive energy (Q+) total                          |
 | `.report.energy.reactive.positive.t1`                 | double  | kvarh                                                        | Positive reactive energy (Q+) in tariff T1                   |
 | `.report.energy.reactive.positive.t2`                 | double  | kvarh                                                        | Positive reactive energy (Q+) in tariff T2                   |
@@ -297,12 +297,12 @@ The API returns an object containing three main sub-objects: **report**, **meter
 | `.report.energy.reactive.exported.capacitive.total`   | double  | kvarh                                                        | Exported capacitive reactive energy in 4th quadrant (Q4) total |
 | `.report.energy.reactive.exported.capacitive.t1`      | double  | kvarh                                                        | Exported capacitive reactive energy in 4th quadrant (Q4) in tariff T1 |
 | `.report.energy.reactive.exported.capacitive.t2`      | double  | kvarh                                                        | Exported capacitive reactive energy in 4th quadrant (Q4) in tariff T2 |
-| `.report.max_demand.active.positive.total`            | double  | kW                                                           | Positive active maximum demand (A+) total                    |
-| `.report.max_demand.active.positive.t1`               | double  | kW                                                           | Positive active maximum demand (A+) in tariff T1             |
-| `.report.max_demand.active.positive.t2`               | double  | kW                                                           | Positive active maximum demand (A+) in tariff T2             |
-| `.report.max_demand.active.negative.total`            | double  | kW                                                           | Negative active maximum demand (A-) total                    |
-| `.report.max_demand.active.negative.t1`               | double  | kW                                                           | Negative active maximum demand (A-) in tariff T1             |
-| `.report.max_demand.active.negative.t2`               | double  | kW                                                           | Negative active maximum demand (A-) in tariff T2             |
+| `.report.max_demand.active.positive.total`            | double  | kW                                                           | Maximum grid import demand (A+) total                        |
+| `.report.max_demand.active.positive.t1`               | double  | kW                                                           | Maximum grid import demand (A+) in tariff T1                 |
+| `.report.max_demand.active.positive.t2`               | double  | kW                                                           | Maximum grid import demand (A+) in tariff T2                 |
+| `.report.max_demand.active.negative.total`            | double  | kW                                                           | Maximum grid export demand (A-) total                        |
+| `.report.max_demand.active.negative.t1`               | double  | kW                                                           | Maximum grid export demand (A-) in tariff T1                 |
+| `.report.max_demand.active.negative.t2`               | double  | kW                                                           | Maximum grid export demand (A-) in tariff T2                 |
 | `.report.power_factor`                                 | double  |                                                              | Instantaneous power factor                                   |
 | `.report.conv_factor`                                  | uint    |                                                              | Conversion coefficient, the value of the integer by which instantaneous power, energy, current, max demand will be multiplied |
 | `.report.volume[].bus`                                 | uint    |                                                              | Bus number for multi-meter installations                     |
@@ -336,15 +336,12 @@ The API returns an object containing three main sub-objects: **report**, **meter
 - **Code pattern**: `curl --anyauth -u ":YOUR_PASSWORD" http://device/api/v1/report`
 - **Related**: [HTTP Digest Authentication Guide](../90-appendix/digest-cheatsheet.md)
 
-### Issue: Empty or zero values in response
+### Issue: Missing or null measurements
 
-- **Symptoms**: Many fields return `0` or `null` values
-- **Root cause**: Meter doesn't provide all OBIS objects or communication issue
-- **Diagnosis**: Check `meter.status` field - should be "OK"
-- **Solution**:
-  - If `meter.status != "OK"`: Check physical meter connection
-  - If status is "OK": Meter model simply doesn't provide those measurements
-- **Code pattern**: `if (data.meter.status === "OK" && data.report.energy.active.positive.total > 0)`
+- **Symptoms**: An expected measurement is absent or `null`.
+- **Diagnosis**: Check `meter.status`. If communication has failed, check the meter connection.
+- **Handling**: With status `OK`, use the numeric readings the meter supplies. A measured zero is valid.
+  Leave an unavailable reading unset.
 - **Related**: Different meter models provide different data sets
 
 ### Issue: Stale data or old timestamps
@@ -405,14 +402,27 @@ def safe_get_power(data):
 
 ### Pattern: Real-time energy monitoring dashboard
 
-**Use case**: Display current power consumption and generation
+**Use case**: Display grid import, grid export and signed net grid power
 **Method**: Periodic REST API polling
 **Code**:
 
 ```python
+import math
+import time
+
 import requests
 from requests.auth import HTTPDigestAuth
-import time
+
+
+def directional_kw(active, direction):
+    try:
+        value = active[direction]["total"]
+    except (KeyError, TypeError):
+        return None
+    if type(value) in (int, float) and value >= 0 and math.isfinite(value):
+        return value
+    return None
+
 
 def get_live_power(device_ip, password=None):
     """Get current power import/export values"""
@@ -430,41 +440,62 @@ def get_live_power(device_ip, password=None):
         if data["meter"]["status"] != "OK":
             return None, f"Meter status: {data['meter']['status']}"
 
+        active = data["report"].get("instantaneous_power", {}).get("active", {})
+        import_kw = directional_kw(active, "positive")
+        export_kw = directional_kw(active, "negative")
+        net_kw = None
+        if import_kw is not None and export_kw is not None:
+            net_kw = import_kw - export_kw
+
         power_data = {
-            "import_kw": data["report"]["instantaneous_power"]["active"]["positive"]["total"],
-            "export_kw": data["report"]["instantaneous_power"]["active"]["negative"]["total"],
-            "timestamp": data["report"]["date_time_utc"]
+            "import_kw": import_kw,
+            "export_kw": export_kw,
+            "net_kw": net_kw,
+            "timestamp": data["report"].get("date_time_utc")
         }
         return power_data, None
 
     except requests.RequestException as e:
         return None, f"Network error: {e}"
-    except KeyError as e:
+    except (KeyError, TypeError, AttributeError) as e:
         return None, f"Data format error: {e}"
 
 # Usage example
 while True:
     power, error = get_live_power("192.168.1.100", "device_password")
     if power:
-        print(f"Import: {power['import_kw']:.3f} kW, Export: {power['export_kw']:.3f} kW")
+        for label, key in [("Grid import", "import_kw"), ("Grid export", "export_kw"), ("Net grid power", "net_kw")]:
+            value = power[key]
+            print(f"{label}: {value:+.3f} kW" if value is not None else f"{label}: unavailable")
     else:
         print(f"Error: {error}")
     time.sleep(30)  # Poll every 30 seconds
 ```
 
-**Expected result**: Live power readings every 30 seconds
-**Error handling**: Graceful handling of network issues and meter communication problems
+Net grid power is grid import minus grid export, using two valid readings from the same report.
+A positive result means import from the grid. A negative result means export to the grid.
+
+| Grid import (kW) | Grid export (kW) | Net grid power (kW) |
+| ---: | ---: | ---: |
+| 0.6 | 0 | +0.6 |
+| 0 | 1.2 | −1.2 |
+| 0 | 0 | 0 |
+| 0.6 | `null` or missing | Unavailable |
+| `null` or missing | 1.2 | Unavailable |
+
+PV production, household consumption and PV self-consumption require additional measurements,
+such as inverter output or a separate load meter.
 
 ### Pattern: Energy usage analysis and reporting
 
-**Use case**: Calculate daily/monthly energy consumption
+**Use case**: Calculate daily/monthly grid energy import and export
 **Method**: REST API polling with data aggregation
 **Code**:
 
 ```python
 import requests
-from datetime import datetime, timedelta
-import json
+from datetime import datetime
+from requests.auth import HTTPDigestAuth
 
 class EnergyMonitor:
     def __init__(self, device_ip, password=None):
@@ -478,17 +509,24 @@ class EnergyMonitor:
             f"http://{self.device_ip}/api/v1/report",
             auth=self.auth
         )
+        response.raise_for_status()
         data = response.json()
+        if data.get("meter", {}).get("status") != "OK":
+            return None
+        active = data["report"].get("energy", {}).get("active", {})
 
         return {
             "timestamp": datetime.fromisoformat(data["report"]["date_time_utc"].replace("Z", "+00:00")),
-            "imported_kwh": data["report"]["energy"]["active"]["positive"]["total"],
-            "exported_kwh": data["report"]["energy"]["active"]["negative"]["total"]
+            "imported_kwh": active.get("positive", {}).get("total"),
+            "exported_kwh": active.get("negative", {}).get("total")
         }
 
     def calculate_period_usage(self, hours=24):
         """Calculate energy usage over specified period"""
         current = self.get_current_energy()
+
+        if current is None or current["imported_kwh"] is None or current["exported_kwh"] is None:
+            return None
 
         if self.last_energy is None:
             self.last_energy = current
@@ -514,49 +552,7 @@ class EnergyMonitor:
 monitor = EnergyMonitor("192.168.1.100", "password")
 usage = monitor.calculate_period_usage(24)  # Daily usage
 if usage:
-    print(f"Daily usage: {usage['net_kwh']:.2f} kWh net")
-```
-
-### Pattern: Solar system monitoring
-
-**Use case**: Track solar production and self-consumption
-**Method**: REST API with solar-specific data extraction
-**Code**:
-
-```python
-def analyze_solar_system(device_ip, password=None):
-    """Analyze solar system performance"""
-    auth = HTTPDigestAuth("", password) if password else None
-
-    response = requests.get(f"http://{device_ip}/api/v1/report", auth=auth)
-    data = response.json()
-
-    # Current values
-    import_power = data["report"]["instantaneous_power"]["active"]["positive"]["total"]
-    export_power = data["report"]["instantaneous_power"]["active"]["negative"]["total"]
-
-    # Cumulative values
-    total_imported = data["report"]["energy"]["active"]["positive"]["total"]
-    total_exported = data["report"]["energy"]["active"]["negative"]["total"]
-
-    # Solar analysis
-    solar_analysis = {
-        "currently_producing": export_power > 0,
-        "current_production_kw": export_power,
-        "current_consumption_kw": import_power,
-        "current_self_consumption_kw": max(0, import_power - export_power) if export_power > 0 else import_power,
-        "lifetime_production_kwh": total_exported,
-        "lifetime_consumption_kwh": total_imported,
-        "net_meter_reading": total_imported - total_exported
-    }
-
-    return solar_analysis
-
-# Usage
-solar_data = analyze_solar_system("192.168.1.100")
-print(f"Solar producing: {solar_data['currently_producing']}")
-print(f"Production: {solar_data['current_production_kw']:.3f} kW")
-print(f"Self-consumption: {solar_data['current_self_consumption_kw']:.3f} kW")
+    print(f"Daily net grid import: {usage['net_kwh']:.2f} kWh")
 ```
 
 ### Pattern: Three-phase load balancing analysis
@@ -631,13 +627,13 @@ Understanding the JSON response structure for RAG and data processing:
 
 ### Power Measurements Group (Real-time Values)
 
-- `report.instantaneous_power.active.positive.total` → **semantic_name**: "current_import_power" → **meaning**: "Instantaneous power consumption from grid" → **unit**: "kW" → **type**: "real_time_measurement"
+- `report.instantaneous_power.active.positive.total` → **semantic_name**: "current_import_power" → **meaning**: "Instantaneous grid import power" → **unit**: "kW" → **type**: "real_time_measurement"
 - `report.instantaneous_power.active.negative.total` → **semantic_name**: "current_export_power" → **meaning**: "Instantaneous power fed back to grid" → **unit**: "kW" → **type**: "real_time_measurement"
 - `report.instantaneous_power.reactive.positive` → **semantic_name**: "current_reactive_power_positive" → **meaning**: "Inductive reactive power consumption" → **unit**: "kvar" → **type**: "real_time_measurement"
 
 ### Energy Counters Group (Cumulative Values)
 
-- `report.energy.active.positive.total` → **semantic_name**: "total_energy_imported" → **meaning**: "Cumulative energy consumed from grid since meter installation" → **unit**: "kWh" → **type**: "cumulative_counter"
+- `report.energy.active.positive.total` → **semantic_name**: "total_energy_imported" → **meaning**: "Cumulative grid energy import" → **unit**: "kWh" → **type**: "cumulative_counter"
 - `report.energy.active.negative.total` → **semantic_name**: "total_energy_exported" → **meaning**: "Cumulative energy fed back to grid since meter installation" → **unit**: "kWh" → **type**: "cumulative_counter"
 - `report.energy.reactive.positive.total` → **semantic_name**: "total_reactive_energy_positive" → **meaning**: "Cumulative positive reactive energy" → **unit**: "kvarh" → **type": "cumulative_counter"
 
@@ -645,7 +641,7 @@ Understanding the JSON response structure for RAG and data processing:
 
 - `report.voltage.l1, .l2, .l3` → **semantic_name**: "line_voltages" → **meaning**: "RMS voltage for each phase" → **unit**: "V" → **type**: "real_time_measurement"
 - `report.current.l1, .l2, .l3` → **semantic_name**: "line_currents" → **meaning**: "RMS current for each phase" → **unit**: "A" → **type**: "real_time_measurement"
-- `report.instantaneous_power.active.positive.l1, .l2, .l3` → **semantic_name**: "per_phase_power" → **meaning**: "Power consumption per individual phase" → **unit**: "kW" → **type**: "real_time_measurement"
+- `report.instantaneous_power.active.positive.l1, .l2, .l3` → **semantic_name**: "per_phase_power" → **meaning**: "Grid import power per phase" → **unit**: "kW" → **type**: "real_time_measurement"
 
 ### Device Status Group
 
@@ -667,8 +663,8 @@ Understanding the JSON response structure for RAG and data processing:
 
 **RAG Processing Patterns**:
 
-- **Energy consumption analysis**: Compare `energy.active.positive.total` over time for usage trends
-- **Solar production monitoring**: Use `energy.active.negative.total` and `instantaneous_power.active.negative.total` for solar systems
+- **Grid energy trends**: Compare successive readings of `energy.active.positive.total` for imported kWh and
+  `energy.active.negative.total` for exported kWh.
 - **Power quality assessment**: Monitor `voltage` and `current` values for electrical system health
 - **Real-time monitoring**: Focus on `instantaneous_power` fields for live energy flow
 - **Data validation**: Always check `meter.status == "OK"` before processing measurements
