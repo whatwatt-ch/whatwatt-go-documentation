@@ -21,14 +21,14 @@ last_verified: '2025-10-08'
 - **When to use**: Smart home setups with Loxone Miniserver, energy management automation, consumption monitoring, load balancing scenarios
 - **Prerequisites**: Loxone Miniserver Gen 1/2, Loxone Config software, whatwatt Go device on network, basic Loxone programming knowledge
 - **Related to**: HTTP virtual inputs, energy monitoring blocks, data visualization, automation triggers based on energy consumption
-- **Validates against**: Live energy data from whatwatt Go REST API integrated into Loxone monitoring and automation logic
+- **Verification scope**: HTTP input settings and authentication compatibility were checked against the product documentation.
 
 ## Key Facts
 
 - **Integration method**: HTTP REST API polling via Loxone Virtual HTTP Input
 - **Update frequency**: Configurable polling interval (recommended: 30-60 seconds)
 - **Data format**: JSON energy measurements parsed by Loxone
-- **Authentication**: Optional HTTP digest authentication support
+- **Authentication**: The native Loxone Virtual HTTP Input supports HTTP Basic only. A password-protected whatwatt Go running firmware 1.10.x or later requires HTTP Digest, so this input cannot poll it directly.
 - **License**: Requires Plus or higher because the integration polls `/api/v1/report`
 - **Monitoring capabilities**: Real-time power, energy counters, voltage, current, frequency
 - **Automation potential**: Load shedding, solar optimization, peak demand management
@@ -39,7 +39,7 @@ This guide shows how to integrate whatwatt Go energy monitoring into Loxone for 
 
 ## Overview
 
-The whatwatt Go device integrates seamlessly with Loxone home automation systems through the REST API. This enables real-time energy monitoring, automated load control, and intelligent energy management within your Loxone smart home.
+The Virtual HTTP Input polls `/api/v1/report` for grid measurements. Check authentication compatibility before configuring the input.
 
 --8<-- "../_partials/license-plus-note.md"
 
@@ -78,14 +78,14 @@ nmap -sn 192.168.1.0/24 | grep -A2 -B2 whatwatt
 
 ### 1.2 Test API Access
 
-Verify REST API responds correctly:
+From a computer, check the endpoints and inspect the response headers. A protected device responds to these unauthenticated requests with HTTP 401 and a `WWW-Authenticate` header.
 
 ```bash
 # Test system endpoint
-curl http://DEVICE_IP/api/v1/system
+curl -i http://DEVICE_IP/api/v1/system
 
 # Test energy data
-curl http://DEVICE_IP/api/v1/report
+curl -i http://DEVICE_IP/api/v1/report
 ```
 
 The second request works only when the device license is Plus or higher.
@@ -159,17 +159,16 @@ Expected response format:
 3. **Add new Virtual HTTP Input**:
    - **Name**: `whatwatt_Energy`
    - **Address**: `http://DEVICE_IP/api/v1/report`
-   - **Update Cycle**: `60` seconds (adjust as needed)
-   - **Format**: `JSON`
+   - **Polling cycle**: `60` seconds between requests in this example
 
 ### 2.2 Configure HTTP Settings
 
-In the Virtual HTTP Input properties:
+Set **Timeout** in milliseconds. Loxone accepts **10–8000 ms**. For example, enter `3000` to wait up to three seconds for a response. The polling cycle is a separate setting in seconds. [Loxone Virtual HTTP Input properties](https://www.loxone.com/enen/kb/virtual-http-input/)
 
-- **Method**: `GET`
-- **Content-Type**: `application/json`
-- **Timeout**: `30` seconds
-- **Authentication**: Set if device has authentication enabled
+If a Web UI password is set, check the authentication scheme in the response from step 1.2.
+Firmware before 1.10.x uses Basic, which the input supports. Firmware 1.10.x and later uses Digest.
+A Digest challenge rules out direct polling with this input, even with the correct password.
+[whatwatt Go REST authentication](../20-rest/polling.md#endpoint-details)
 
 ### 2.3 Parse JSON Response
 
@@ -301,9 +300,9 @@ THEN
 | Issue | Cause | Solution |
 |-------|-------|----------|
 | No data received | Network connectivity | Check IP address and network |
-| Timeout errors | Slow response | Increase timeout value |
+| Timeout errors | Slow response | Check the connection and adjust the response timeout within 10–8000 ms |
 | JSON parse errors | Wrong API endpoint | Verify `/api/v1/report` endpoint |
-| Authentication failed | Wrong credentials | Check device authentication settings |
+| HTTP 401 Unauthorized | Authentication required | Inspect `WWW-Authenticate`. For Basic, check the credentials. For Digest, the native input cannot authenticate. |
 
 ### Debug Steps
 
@@ -372,7 +371,7 @@ THEN
 ## Security Considerations
 
 - **Network security**: Keep devices on private network
-- **Authentication**: Enable device authentication if accessible from internet
+- **Authentication**: Keep the existing Web UI password enabled on protected devices.
 - **Regular updates**: Keep firmware updated
 - **Monitoring**: Log access attempts and unusual patterns
 
